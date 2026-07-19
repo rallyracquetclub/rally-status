@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>Rally status</title>
+<style>
+:root{--background:#f1f4e8;--foreground:#0f2001;--card:#ffffff;--muted:#e5eae1;--muted-foreground:#5b6159;--border:#dde5cf;--divider:color-mix(in oklab,#dde5cf 60%,transparent);--success:#2a9d4f;--warning:#c8770c;--destructive:#c0392b;--info:#1a8f7d;--success-text:#136b32;--warning-text:#8a5206;--destructive-text:#a82c1f;--info-text:#0f6154;--link:#4b672c;--shadow-soft:0 1px 2px rgba(15,32,1,.05),0 4px 16px -10px rgba(15,32,1,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:16px/1.5 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:50rem;margin:0 auto;padding:2.5rem 1.25rem 3rem}
+h1{font-size:1.75rem;line-height:2.25rem;font-weight:600;letter-spacing:-.025em;margin:0}
+.masthead{display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;margin:0 0 1.5rem}
+.masthead .sub{color:var(--muted-foreground);font-size:1.05rem;font-weight:400}
+.masthead .mast-meta{margin-left:auto;color:var(--muted-foreground);font-size:.8rem;font-variant-numeric:tabular-nums}
+h2{font-size:1.125rem;line-height:1.75rem;font-weight:600;margin:0}
+section.block{margin:2rem 0 0}
+section.block>h2{margin-bottom:.75rem}
+.overall{display:flex;align-items:center;gap:.65rem;border-radius:20px;border:1px solid var(--border);padding:1.1rem 1.35rem;font-weight:600;font-size:1.05rem;box-shadow:var(--shadow-soft);margin:0}
+.overall .dot{width:10px;height:10px;border-radius:9999px;background:currentColor;flex:none}
+.s-operational.overall{background:color-mix(in oklab,var(--success) 14%,var(--card));border-color:color-mix(in oklab,var(--success) 36%,var(--border));color:var(--success-text)}
+.s-degraded.overall{background:color-mix(in oklab,var(--warning) 14%,var(--card));border-color:color-mix(in oklab,var(--warning) 36%,var(--border));color:var(--warning-text)}
+.s-partial_outage.overall,.s-major_outage.overall{background:color-mix(in oklab,var(--destructive) 14%,var(--card));border-color:color-mix(in oklab,var(--destructive) 36%,var(--border));color:var(--destructive-text)}
+.s-maintenance.overall{background:color-mix(in oklab,var(--info) 14%,var(--card));border-color:color-mix(in oklab,var(--info) 36%,var(--border));color:var(--info-text)}
+.s-none.overall{background:var(--card);color:var(--muted-foreground)}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge.s-operational{background:color-mix(in oklab,var(--success) 20%,transparent);color:color-mix(in oklab,var(--success) 56%,var(--foreground));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--success) 36%,transparent)}
+.badge.s-degraded{background:color-mix(in oklab,var(--warning) 20%,transparent);color:color-mix(in oklab,var(--warning) 56%,var(--foreground));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--warning) 36%,transparent)}
+.badge.s-partial_outage,.badge.s-major_outage{background:color-mix(in oklab,var(--destructive) 20%,transparent);color:color-mix(in oklab,var(--destructive) 56%,var(--foreground));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--destructive) 36%,transparent)}
+.badge.s-maintenance{background:color-mix(in oklab,var(--info) 20%,transparent);color:color-mix(in oklab,var(--info) 56%,var(--foreground));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--info) 36%,transparent)}
+.note{border-radius:20px;border:1px solid color-mix(in oklab,var(--info) 36%,var(--border));background:color-mix(in oklab,var(--info) 12%,var(--card));box-shadow:var(--shadow-soft);padding:1rem 1.25rem;margin:.85rem 0 0}
+.note h2{margin:0 0 .35rem;font-size:1rem}
+.note p{margin:0;color:var(--info-text)}
+.incident{border-radius:20px;border:1px solid color-mix(in oklab,var(--destructive) 36%,var(--border));background:color-mix(in oklab,var(--destructive) 10%,var(--card));box-shadow:var(--shadow-soft);padding:1rem 1.25rem;margin:.75rem 0 0}
+.incident h3{font-size:1rem;margin:0 0 .3rem;color:var(--destructive-text)}
+.incident p{margin:0}
+.incident .meta{color:var(--muted-foreground);font-size:.8rem;margin-top:.35rem}
+.panel{border-radius:20px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow-soft)}
+.panel-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem .9rem;padding:1rem 1.25rem;border-bottom:1px solid var(--divider)}
+.legend{display:flex;flex-wrap:wrap;gap:.9rem;font-size:.75rem;color:var(--muted-foreground)}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sw-operational{background:var(--success)}
+.sw-degraded{background:var(--warning)}
+.sw-outage{background:var(--destructive)}
+.sw-no_data{background:var(--muted)}
+.comp{padding:1rem 1.25rem;border-bottom:1px solid var(--divider)}
+.comp:last-child{border-bottom:0}
+.comp-head{display:flex;align-items:baseline;gap:.35rem .75rem;flex-wrap:wrap}
+.cap-name{font-weight:500}
+.cap-meta{margin-left:auto;color:var(--muted-foreground);font-size:.8rem;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(90,1fr);gap:3px;margin-top:.7rem}
+.cell{height:30px;border-radius:3px;background:var(--muted)}
+.c-operational{background:var(--success)}
+.c-degraded{background:var(--warning)}
+.c-outage{background:var(--destructive)}
+.grid-axis{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted-foreground);margin-top:.4rem}
+@media(max-width:640px){.cell.old{display:none}.grid{grid-template-columns:repeat(30,1fr)}.axis-90{display:none}.masthead .mast-meta{margin-left:0;flex-basis:100%}}
+@media(min-width:641px){.axis-30{display:none}}
+.hist-date{font-size:.75rem;line-height:1rem;font-weight:600;letter-spacing:.025em;text-transform:uppercase;color:var(--muted-foreground);margin:1.5rem 0 .5rem;display:flex;align-items:center;gap:.75rem}
+.hist-date::after{content:"";flex:1;height:1px;background:var(--divider)}
+.hist-entry{display:flex;gap:.75rem;align-items:flex-start;border-radius:16px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow-soft);padding:.85rem 1.1rem;margin:.5rem 0}
+.hist-entry .badge{flex:none;margin-top:.1rem}
+.hist-body p{margin:0}
+.hist-cap{font-weight:500}
+.hist-impact{font-size:.9rem;color:var(--muted-foreground)}
+.hist-entry .meta{color:var(--muted-foreground);font-size:.8rem;margin-top:.25rem;font-variant-numeric:tabular-nums}
+.calm{color:var(--muted-foreground);font-size:.9rem;margin:.5rem 0 0}
+footer{margin-top:2.5rem;color:var(--muted-foreground);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<header class="masthead"><h1>Rally</h1><span class="sub">status</span></header>
+<p class="overall s-none">No status data published yet.</p>
+<footer>This page populates on first publish and then refreshes automatically every 5 minutes.</footer>
+</main>
+</body>
+</html>
