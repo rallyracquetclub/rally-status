@@ -1,0 +1,84 @@
+name: Claude review
+
+# Automatic code review of a pull request by the Claude Code Action
+# (https://github.com/marketplace/actions/claude-code-action-official),
+# owner request of 2026-12-03. Advisory only: it posts comments and blocks no
+# merge.
+#
+# Owner setup, once per repository:
+#   * install the Claude GitHub App (https://github.com/apps/claude) on the
+#     repository;
+#   * add one repository secret: CLAUDE_CODE_OAUTH_TOKEN (from
+#     `claude setup-token`) or ANTHROPIC_API_KEY.
+# Until a secret exists the job prints a notice and skips the review. The
+# review step is advisory (continue-on-error, with its own 15-minute timeout
+# inside the 20-minute job timeout), so a failed review, a missing Claude App,
+# the turn limit or the step timeout never turns the run red.
+#
+# The job runs on an ephemeral GitHub-hosted runner. It skips fork
+# heads and draft PRs, passes no secret except the Claude credential, turns off
+# every Claude Code hook, and lets Claude use only the `gh pr` view, diff and
+# comment commands and the inline-comment tool. A commit whose message has
+# [skip ci] gets no review, because GitHub starts no pull_request run for it.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    env:
+      HAS_CLAUDE_CREDENTIAL: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Skip without a Claude credential
+        if: env.HAS_CLAUDE_CREDENTIAL != 'true'
+        run: echo "::notice::Claude review skipped - set CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY to enable it."
+
+      - name: Checkout
+        if: env.HAS_CLAUDE_CREDENTIAL == 'true'
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+
+      - name: Claude review
+        if: env.HAS_CLAUDE_CREDENTIAL == 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1.0.293
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request. Read README.md and docs/ first.
+
+            Report only real problems, most severe first:
+            1. Wrong or misleading status information.
+            2. Security and privacy faults (this repository is public).
+            3. Broken pages, links or scripts.
+
+            Use inline comments for specific lines. Post one short summary
+            with exactly this command, so that each push edits the same
+            comment:
+              gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body "<summary>"
+            Never use --body-file. Do not comment on style that the linters
+            already check, and do not praise.
+          claude_args: |
+            --max-turns 30
+            --permission-mode default
+            --settings '{"disableAllHooks": true}'
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --disallowedTools "Edit,Write,NotebookEdit,Bash(gh issue:*),Bash(gh api:*),Bash(rtk:*),Bash(git:*),Bash(flutter:*),Bash(tool/ci/run_db_tests.sh:*),Bash(awk:*)"
