@@ -32,5 +32,5 @@ per published note, git-audited.
 
 ## Pull requests
 
-Each pull request from this repo gets an advisory automated review
+Each ready (not draft) pull request from this repo gets an advisory automated review
 (`.github/workflows/claude-review.yml`). It never blocks a merge.
