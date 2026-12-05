@@ -29,3 +29,8 @@ publishing something it cannot verify as clean.
 
 `docs/history/` is the append-only public incident record: one Markdown file
 per published note, git-audited.
+
+## Pull requests
+
+Each ready (not draft) pull request from this repo gets an advisory automated review
+(`.github/workflows/claude-review.yml`). It never blocks a merge.
